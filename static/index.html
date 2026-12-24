@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>India Flood Risk Explorer</title>
+<link rel="stylesheet" href="/static/style.css">
+</head><body><main>
+<header><div><h1>🌊 India Flood Risk Explorer</h1><p>Reported floods 1967–2023 + monthly rainfall 1901–2017 · pick a state, change the rain, see the flood chance</p><span class="badge" id="badge">Connecting to the model…</span></div>
+<div style="min-width:220px"><label for="st">State</label><select id="st"></select></div></header>
+<nav role="tablist" id="tabs"></nav>
+
+<section id="p-predict">
+<div class="grid" style="margin-top:0">
+<div class="card"><h2>1. Choose a situation</h2><p class="sub">Move the slider to see how rainfall changes the chance of a reported flood.</p>
+<div class="row"><div><label for="mo">Month</label><select id="mo"></select></div>
+<div><label>Was a flood reported last month?</label><div class="row"><button class="chip" id="l0" aria-pressed="true">No</button><button class="chip" id="l1" aria-pressed="false">Yes</button></div></div></div>
+<label for="rs" style="margin-top:14px">Rain this month compared with normal: <b id="rv"></b></label>
+<input type="range" id="rs" min="0" max="300" step="5" value="100" aria-label="Rain compared with normal, percent">
+<div class="row" id="presets" style="margin-top:6px"></div>
+<p class="note" id="mm"></p></div>
+<div class="card"><h2>2. Estimated chance of a flood report</h2><p class="sub">At least one flood reported in this state during the month.</p>
+<div><span class="big" id="pp"></span><span class="tag" id="pl"></span></div>
+<div class="meter"><i id="mk"></i></div><div class="scale"><span>0%</span><span>15%</span><span>40%</span><span>65%</span><span>100%</span></div>
+<div class="pill" id="sent"></div></div>
+</div>
+<div class="grid">
+<div class="card"><h2>How the chance changes with rain</h2><p class="sub">Same state and month. The dot is your choice.</p><div class="h"><canvas id="c-curve"></canvas></div></div>
+<div class="card"><h2>Riskiest states for this month and rain level</h2><p class="sub">Top 10 of 25 states, same rain level for all. Your state is orange.</p><div class="h"><canvas id="c-rank"></canvas></div></div>
+</div>
+<p class="note">This is a statistical estimate from past reports, not an official flood warning. See the “About” tab.</p>
+</section>
+
+<section id="p-explore" hidden>
+<div class="kpis" id="kpis"></div>
+<div class="grid"><div class="card"><h2 id="t1"></h2><p class="sub">Red bars: 2021 onward, when records changed style.</p><div class="h"><canvas id="c-year"></canvas></div></div>
+<div class="card"><h2 id="t2"></h2><p class="sub">Month when the flood started.</p><div class="h"><canvas id="c-mon"></canvas></div></div></div>
+<div class="card" style="margin-top:12px"><h2>State × month heatmap</h2><p class="sub">Darker = more reported floods. Click a state name to select it.</p><div class="sc"><div class="hm" id="hm"></div></div></div>
+</section>
+
+<section id="p-rain" hidden>
+<div class="grid" style="margin-top:0"><div class="card"><h2 id="t3"></h2><p class="sub">Bars: floods reported per year. Line: monsoon (Jun–Sep) rain as % of this state’s average.</p><div class="h"><canvas id="c-rv"></canvas></div><div class="pill" id="corr"></div></div>
+<div class="card"><h2>Flood reports by rainfall level (all 25 states)</h2><p class="sub">Share of state-months with a reported flood, grouped by rain compared with normal.</p><div class="h"><canvas id="c-band"></canvas></div>
+<p class="note">Dry months rarely have a reported flood. The chance rises steeply up to normal rain, then levels off.</p></div></div>
+</section>
+
+<section id="p-model" hidden>
+<div class="grid" style="margin-top:0">
+<div class="card"><h2>Does rainfall improve the predictions?</h2><p class="sub">Tested on years the model never saw (2013–2017). Higher is better.</p><div class="sc"><table id="ta"></table></div>
+<p class="note">“(history)” uses only past flood records. “(+ rain)” adds rainfall. The what-if model powers the Predict tab.</p></div>
+<div class="card"><h2>What matters most to the model?</h2><p class="sub">Drop in accuracy when that input is scrambled.</p><div class="h"><canvas id="c-imp"></canvas></div></div>
+<div class="card"><h2>Does a flood get deadly? (≥10 deaths)</h2><p class="sub">A separate model for reported floods. Tested on 2009–2017.</p><div class="sc"><table id="tb"></table></div>
+<p class="note">Capture@20% = share of deadly floods found in the 20% of events ranked riskiest (random guessing = 20%). Rainfall adds almost nothing here.</p></div>
+<div class="card"><h2>Hits and misses (best model)</h2><p class="sub" id="cmt"></p><div class="cm" id="cm"></div></div>
+</div>
+<div class="card" style="margin-top:12px"><h2>What do these scores mean?</h2>
+<details><summary>ROC-AUC</summary><p>How well the model ranks risky months above safe ones. 0.5 is a coin flip, 1.0 is perfect.</p></details>
+<details><summary>PR-AUC</summary><p>Similar, but focused on finding the real floods without too many false alarms. Compare it with the baseline, not with 1.0.</p></details>
+<details><summary>F1</summary><p>One number that balances catching floods (recall) with being right when it warns (precision).</p></details>
+<details><summary>Climatology baseline</summary><p>The simple guess “this state usually floods this often in this month”. A real model must beat it.</p></details></div>
+</section>
+
+<section id="p-about" hidden><div class="card"><h2>How to use this page</h2>
+<details open><summary>1. Predict tab</summary><p>Pick a state, a month and a rain level. Every change is sent to the Flask server, which runs the trained model and sends back the answer. Use the preset buttons for quick scenarios.</p></details>
+<details><summary>2. Explore and Rain tabs</summary><p>Browse the flood history of a state and see how floods line up with the monsoon rainfall of each year.</p></details>
+<details><summary>3. Model tab</summary><p>Shows how good the predictions are and what the model relies on.</p></details>
+<details><summary>Where the data comes from</summary><p>Flood events: India Flood Inventory v3 (6,876 reports, 1967–2023). Rainfall: IMD monthly rainfall by 36 weather regions, 1901–2017, averaged to states.</p></details>
+<details><summary>Limits to keep in mind</summary><p>“No flood” means no <i>reported</i> flood. Monthly rain hides single heavy storms. Weather regions were mapped to states with a simple average. The rain level you pick is treated as already known (a nowcast, not a rain forecast). Only 25 states with enough reports are included. The model was trained on 1980–2017.</p></details></div></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="/static/dashboard.js"></script>
+</body></html>
